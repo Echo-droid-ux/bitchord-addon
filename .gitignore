@@ -1,0 +1,12 @@
+# Research clones
+_research/
+
+# Dependencies
+node_modules/
+.wrangler/
+package-lock.json
+
+# Logs & temp
+*.log
+.DS_Store
+Thumbs.db

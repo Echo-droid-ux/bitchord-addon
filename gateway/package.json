@@ -1,0 +1,26 @@
+{
+  "name": "bitchord-lossless-gateway",
+  "version": "1.5.0",
+  "description": "BitChord Multi-Source Lossless Addon Gateway streaming Hi-Res FLAC audio to BitChord",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "wrangler dev worker.js",
+    "deploy": "wrangler deploy"
+  },
+  "keywords": [
+    "bitchord",
+    "lossless",
+    "flac",
+    "hifi",
+    "hi-res",
+    "addon",
+    "music"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^3.100.0"
+  }
+}

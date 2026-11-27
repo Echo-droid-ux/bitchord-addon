@@ -1,0 +1,12 @@
+services:
+  bitchord-addon-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: bitchord-addon-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0

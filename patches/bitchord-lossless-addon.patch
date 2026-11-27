@@ -1,0 +1,56 @@
+diff --git a/app/src/main/java/com/music/bitchord/data/sources/addon/AddonClient.kt b/app/src/main/java/com/music/bitchord/data/sources/addon/AddonClient.kt
+index 81b39b5..98d42d7 100644
+--- a/app/src/main/java/com/music/bitchord/data/sources/addon/AddonClient.kt
++++ b/app/src/main/java/com/music/bitchord/data/sources/addon/AddonClient.kt
+@@ -314,10 +314,13 @@ class AddonClient(rawBaseUrl: String) {
+         while (true) {
+             (quietUntilMs - System.currentTimeMillis()).takeIf { it > 0 }?.let { delay(it) }
+ 
+-            val request = Request.Builder().url(url)
++            val reqBuilder = Request.Builder().url(url)
+                 .header("Accept", "application/json")
+                 .header("User-Agent", USER_AGENT)
+-                .build()
++
++            signLosslessRequest(url, "GET", reqBuilder)
++            val request = reqBuilder.build()
++
+ 
+             val wait = client.newCall(request).execute().use { response ->
+                 when {
+@@ -352,6 +355,26 @@ class AddonClient(rawBaseUrl: String) {
+         return (stated ?: (BACKOFF_BASE_MS shl attempt)).coerceIn(BACKOFF_BASE_MS, BACKOFF_CAP_MS)
+     }
+ 
++    private fun signLosslessRequest(urlStr: String, method: String, builder: Request.Builder) {
++        try {
++            val uri = java.net.URI.create(urlStr)
++            val path = uri.path ?: "/"
++            val tokenMatch = Regex("""/a/([^/]+)""").find(path) ?: return
++            val token = tokenMatch.groupValues[1]
++            val ts = (System.currentTimeMillis() / 1000L).toString()
++            val message = "$ts\n${method.uppercase()}\n$path\n$token"
++            val mac = javax.crypto.Mac.getInstance("HmacSHA256")
++            mac.init(javax.crypto.spec.SecretKeySpec(GATEWAY_SECRET.toByteArray(Charsets.UTF_8), "HmacSHA256"))
++            val sign = mac.doFinal(message.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
++            builder.header("X-TS", ts)
++            builder.header("X-Sign", sign)
++            builder.header("X-Intent", "stream")
++            builder.header("User-Agent", "BitChord-Player/1.0")
++        } catch (e: Exception) {
++            TrackLog.w(TAG, "Failed to sign addon request: ${e.message}")
++        }
++    }
++
+     // ── Lifecycle ─────────────────────────────────────────────────────────
+ 
+     /**
+@@ -398,6 +421,8 @@ class AddonClient(rawBaseUrl: String) {
+         /** The spec's immersive-audio hint, and the only value BitChord ever sends for it. */
+         private const val ATMOS_KEY = "atmos"
+         private const val ATMOS_AUTO = "auto"
++        private const val GATEWAY_SECRET = "36d96a751b12ee481c281a8a8e64c482d0c1634a22061ab72f40175017818b85"
++
+ 
+         private val LOSSLESS_WORDS = listOf("lossless", "flac", "hifi", "hi-res", "hires", "max", "best")
+         private val HIGH_WORDS = listOf("high", "320", "normal", "standard")
